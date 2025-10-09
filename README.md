@@ -1,6 +1,12 @@
-# CIDfyer
+# CIDfyer + PinIT
 
-> A one-to-one account to CID mapping
+> CIDfyer is a one-to-one account to CID mapping
+> PinIT is a one-to-many account to CID mapping with pay for storage at IPFS
+
+## Deployed
+
+Deployed to: 0xb046bDCB25C353af8947198839C3B1F34D1318AA
+https://blockscout-passet-hub.parity-testnet.parity.io/address/0xb046bDCB25C353af8947198839C3B1F34D1318AA
 
 ## Building
 

@@ -2,7 +2,7 @@ const hre = require('hardhat');
 
 async function main() {
     // Replace it with your deployed contract address
-    const contractAddress = 'INSERT_DEPLOYED_CONTRACT_ADDRESS';
+    const contractAddress = '0xE9B4f05ed48224e3277A50125E65745418A9d66d';
 
     // Get the contract instance
     const CIDfyer = await hre.ethers.getContractFactory('CIDfyer');
