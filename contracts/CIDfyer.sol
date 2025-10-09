@@ -28,14 +28,6 @@ contract CIDfyer {
     event CIDDeleted(address indexed account, string deletedCID);
 
     /**
-     * @dev Modifier to restrict function access to contract owner only
-     */
-    modifier onlyOwner() {
-        require(msg.sender == owner, "Only owner can call this function");
-        _;
-    }
-
-    /**
      * @notice Contract constructor sets deployer as owner
      */
     constructor() {
