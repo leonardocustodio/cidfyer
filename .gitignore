@@ -1,0 +1,7 @@
+.idea
+.vscode
+cache
+artifacts
+ignition/deployments
+node_modules
+.env
