@@ -5,3 +5,7 @@ artifacts
 ignition/deployments
 node_modules
 .env
+**/out
+**/lib
+.DS_Store
+**/ignition/deployments

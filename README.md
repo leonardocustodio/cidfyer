@@ -5,8 +5,12 @@
 
 ## Deployed
 
-Deployed to: 0xb046bDCB25C353af8947198839C3B1F34D1318AA
-https://blockscout-passet-hub.parity-testnet.parity.io/address/0xb046bDCB25C353af8947198839C3B1F34D1318AA
+### PinIT
+Deployed to: [0xb046bDCB25C353af8947198839C3B1F34D1318AA](https://blockscout-passet-hub.parity-testnet.parity.io/address/0xb046bDCB25C353af8947198839C3B1F34D1318AA)
+
+### CIDfyer
+Deployed to: [0x7527675D08079a81017525911Bb0E5B3cC0010Ff](https://blockscout-passet-hub.parity-testnet.parity.io/address/0xE9B4f05ed48224e3277A50125E65745418A9d66d)
+
 
 ## Building
 
@@ -30,9 +34,37 @@ npx hardhat ignition deploy ./ignition/modules/CIDfyerModule.js --network localN
 
 ## Deploying to PAsset Hub
 
+### Installing Foundry
+
 ```bash
-npx hardhat ignition deploy ./ignition/modules/CIDfyerModule.js --network passetHub
+curl -L https://raw.githubusercontent.com/paritytech/foundry-polkadot/refs/heads/master/foundryup/install | bash
+foundryup-polkadot
 ```
+
+### Compiling
+
+```bash
+forge build --resolc
+```
+
+### Deploying (without constructor)
+
+```bash
+forge create CIDfyer \
+    --rpc-url https://testnet-passet-hub-eth-rpc.polkadot.io \
+    --private-key <INSERT_PRIVATE_KEY> \
+    --resolc
+```
+
+### Deploying (with constructor)
+
+```bash
+forge create PinIT \
+    --rpc-url https://testnet-passet-hub-eth-rpc.polkadot.io \
+    --private-key <INSERT_PRIVATE_KEY> \
+    --constructor-args 1000000 \
+    --resolc
+ ```
 
 ## Interacting with it
 

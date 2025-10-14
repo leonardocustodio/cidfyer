@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIDfyer - Asset Hub Testnet</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        h3 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 1.2em;
+        }
+
+        .wallet-section {
+            text-align: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 8px 4px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .wallet-info {
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+
+        .wallet-address {
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .network-badge {
+            display: inline-block;
+            background: #48bb78;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .output {
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 8px;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .output p {
+            margin: 8px 0;
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .section-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .action-section {
+            margin-bottom: 16px;
+        }
+
+        .error {
+            color: #e53e3e;
+        }
+
+        .success {
+            color: #38a169;
+        }
+
+        .info {
+            color: #3182ce;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 CIDfyer</h1>
+
+        <div class="card wallet-section">
+            <button id="connectBtn">Connect Wallet</button>
+            <div id="walletInfo" class="wallet-info" style="display: none;">
+                <div>Connected: <span id="address" class="wallet-address"></span></div>
+                <div class="network-badge" id="network"></div>
+            </div>
+        </div>
+
+        <div class="section-grid">
+            <div class="card">
+                <h3>📝 Store CID</h3>
+                <div class="action-section">
+                    <input type="text" id="cidInput" placeholder="QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG">
+                    <button id="storeBtn">Store CID</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🔍 Get My CID</h3>
+                <div class="action-section">
+                    <button id="getMyCidBtn">Get My Stored CID</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🔎 Get CID for Address</h3>
+                <div class="action-section">
+                    <input type="text" id="addressInput" placeholder="0x...">
+                    <button id="getCidBtn">Get CID</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🗑️ Delete CID</h3>
+                <div class="action-section">
+                    <input type="text" id="deleteAddressInput" placeholder="0x... (your address or any if owner)">
+                    <button id="deleteBtn">Delete CID</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>👑 Contract Owner</h3>
+            <button id="getOwnerBtn">Get Contract Owner</button>
+        </div>
+
+        <div class="card">
+            <h3>📤 Output</h3>
+            <div class="output" id="output">Waiting for actions...</div>
+        </div>
+    </div>
+
+    <script>
+        // Wait for page to fully load
+        window.addEventListener('load', function() {
+        // Check if ethers is available
+        if (typeof ethers === 'undefined') {
+        document.getElementById('output').innerHTML = '<p style="color: red;">❌ Error: ethers.js library failed to load. Please refresh the page or use a different browser.</p>';
+        document.getElementById('connectBtn').disabled = true;
+    }
+    });
+
+        // Asset Hub Testnet (Passet Hub) configuration
+        const PASSET_HUB_CONFIG = {
+            chainId: 420420422,
+            name: 'Passet Hub Testnet',
+            rpc: 'https://testnet-passet-hub-eth-rpc.polkadot.io',
+            nativeCurrency: {
+                name: 'PAS',
+                symbol: 'PAS',
+                decimals: 18
+            },
+            blockExplorer: null
+        };
+
+        const CONTRACT_ADDRESS = '0xE9B4f05ed48224e3277A50125E65745418A9d66d';
+
+        // Contract ABI - Replace with your actual ABI
+        const CONTRACT_ABI = [
+        "function storeCID(string memory cid) public",
+        "function getCIDForSender() public view returns (string memory)",
+        "function getCID(address account) public view returns (string memory)",
+        "function deleteCID(address account) public",
+        "function owner() public view returns (address)",
+        "event CIDStored(address indexed account, string cid)",
+        "event CIDDeleted(address indexed account, string deletedCID)"
+        ];
+
+        let provider;
+        let signer;
+        let contract;
+
+        const output = document.getElementById('output');
+        let userAddress = null;
+
+        function log(message, type = 'info') {
+            const p = document.createElement('p');
+            if (type === 'error') p.className = 'error';
+            if (type === 'success') p.className = 'success';
+            if (type === 'info') p.className = 'info';
+            p.textContent = message;
+            output.appendChild(p);
+            output.scrollTop = output.scrollHeight;
+            console.log(message);
+        }
+
+        function clearOutput() {
+            output.innerHTML = '';
+        }
+
+        // Add Passet Hub network to MetaMask
+        async function addPassetHubNetwork() {
+            try {
+                await window.ethereum.request({
+                    method: 'wallet_addEthereumChain',
+                    params: [{
+                        chainId: `0x${PASSET_HUB_CONFIG.chainId.toString(16)}`,
+                        chainName: PASSET_HUB_CONFIG.name,
+                        nativeCurrency: PASSET_HUB_CONFIG.nativeCurrency,
+                        rpcUrls: [PASSET_HUB_CONFIG.rpc],
+                        blockExplorerUrls: PASSET_HUB_CONFIG.blockExplorer ? [PASSET_HUB_CONFIG.blockExplorer] : null
+                    }]
+                });
+                return true;
+            } catch (error) {
+                console.error('Error adding network:', error);
+                return false;
+            }
+        }
+
+        // Switch to Passet Hub network
+        async function switchToPassetHub() {
+            try {
+                await window.ethereum.request({
+                    method: 'wallet_switchEthereumChain',
+                    params: [{ chainId: `0x${PASSET_HUB_CONFIG.chainId.toString(16)}` }]
+                });
+                return true;
+            } catch (error) {
+                // Error 4902 means the chain hasn't been added to MetaMask
+                if (error.code === 4902) {
+                    return await addPassetHubNetwork();
+                }
+                throw error;
+            }
+        }
+
+        // Connect wallet
+        document.getElementById('connectBtn').addEventListener('click', async () => {
+            clearOutput();
+            try {
+                // Check if ethers is loaded
+                if (typeof ethers === 'undefined') {
+                    log('❌ ethers.js library not loaded. Please refresh the page.', 'error');
+                    return;
+                }
+
+                if (typeof window.ethereum === 'undefined') {
+                    log('❌ No Web3 wallet detected. Please install MetaMask.', 'error');
+                    return;
+                }
+
+                // Request account access
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+                // Switch to Passet Hub network
+                log('🔄 Switching to Passet Hub Testnet...', 'info');
+                await switchToPassetHub();
+
+                // ethers v6 API
+                provider = new ethers.BrowserProvider(window.ethereum);
+                signer = await provider.getSigner();
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                userAddress = await signer.getAddress();
+                const network = await provider.getNetwork();
+
+                // Update UI
+                document.getElementById('address').textContent =
+                    `${userAddress.substring(0, 6)}...${userAddress.substring(38)}`;
+                document.getElementById('network').textContent =
+                    `${network.name || 'Passet Hub'} (Chain ID: ${network.chainId})`;
+                document.getElementById('walletInfo').style.display = 'block';
+                document.getElementById('connectBtn').textContent = 'Connected ✓';
+                document.getElementById('connectBtn').disabled = true;
+
+                log('✅ Wallet connected successfully!', 'success');
+                log(`📍 Address: ${userAddress}`, 'info');
+
+                // Listen for account changes
+                window.ethereum.on('accountsChanged', (accounts) => {
+                    if (accounts.length === 0) {
+                        location.reload();
+                    } else {
+                        location.reload();
+                    }
+                });
+
+                // Listen for chain changes
+                window.ethereum.on('chainChanged', () => {
+                    location.reload();
+                });
+
+            } catch (error) {
+                log('❌ Error connecting wallet: ' + error.message, 'error');
+            }
+        });
+
+        // Store CID
+        document.getElementById('storeBtn').addEventListener('click', async () => {
+            clearOutput();
+            const cid = document.getElementById('cidInput').value.trim();
+
+            if (!cid) {
+                log('⚠️ Please enter a CID', 'error');
+                return;
+            }
+
+            if (!contract) {
+                log('⚠️ Please connect your wallet first!', 'error');
+                return;
+            }
+
+            try {
+                log(`📝 Storing CID: ${cid}...`, 'info');
+                const tx = await contract.storeCID(cid);
+                log(`⏳ Transaction sent: ${tx.hash}`, 'info');
+
+                const receipt = await tx.wait();
+                log('✅ CID stored successfully!', 'success');
+
+                // Parse the event from the receipt
+                const event = receipt.events?.find(e => e.event === 'CIDStored');
+                if (event) {
+                    log(`📍 Account: ${event.args.account}`, 'info');
+                    log(`📦 CID: ${event.args.cid}`, 'info');
+                }
+
+                document.getElementById('cidInput').value = '';
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+                if (error.reason) log('Reason: ' + error.reason, 'error');
+            }
+        });
+
+        // Get my CID
+        document.getElementById('getMyCidBtn').addEventListener('click', async () => {
+            clearOutput();
+            if (!contract) {
+                log('⚠️ Please connect your wallet first!', 'error');
+                return;
+            }
+            try {
+                log('🔍 Fetching your stored CID...', 'info');
+                const cid = await contract.getCIDForSender();
+                if (cid && cid.length > 0) {
+                    log(`✅ Your stored CID: ${cid}`, 'success');
+                } else {
+                    log('ℹ️ No CID stored for your address yet.', 'info');
+                }
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+            }
+        });
+
+        // Get CID for address
+        document.getElementById('getCidBtn').addEventListener('click', async () => {
+            clearOutput();
+            const address = document.getElementById('addressInput').value.trim();
+
+            if (!address) {
+                log('⚠️ Please enter an address', 'error');
+                return;
+            }
+
+            if (!contract) {
+                log('⚠️ Please connect your wallet first!', 'error');
+                return;
+            }
+
+            try {
+                log(`🔍 Fetching CID for address: ${address}...`, 'info');
+                const cid = await contract.getCID(address);
+                if (cid && cid.length > 0) {
+                    log(`✅ CID for address: ${cid}`, 'success');
+                } else {
+                    log('ℹ️ No CID stored for this address.', 'info');
+                }
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+            }
+        });
+
+        // Delete CID
+        document.getElementById('deleteBtn').addEventListener('click', async () => {
+            clearOutput();
+            const address = document.getElementById('deleteAddressInput').value.trim();
+
+            if (!address) {
+                log('⚠️ Please enter an address', 'error');
+                return;
+            }
+
+            if (!contract) {
+                log('⚠️ Please connect your wallet first!', 'error');
+                return;
+            }
+
+            try {
+                log(`🗑️ Deleting CID for address: ${address}...`, 'info');
+                const tx = await contract.deleteCID(address);
+                log(`⏳ Transaction sent: ${tx.hash}`, 'info');
+
+                const receipt = await tx.wait();
+                log('✅ CID deleted successfully!', 'success');
+
+                // Parse the event from the receipt
+                const event = receipt.events?.find(e => e.event === 'CIDDeleted');
+                if (event) {
+                    log(`📍 Account: ${event.args.account}`, 'info');
+                    log(`📦 Deleted CID: ${event.args.deletedCID}`, 'info');
+                }
+
+                document.getElementById('deleteAddressInput').value = '';
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+                if (error.reason) log('Reason: ' + error.reason, 'error');
+            }
+        });
+
+        // Get owner
+        document.getElementById('getOwnerBtn').addEventListener('click', async () => {
+            clearOutput();
+            if (!contract) {
+                log('⚠️ Please connect your wallet first!', 'error');
+                return;
+            }
+            try {
+                log('🔍 Fetching contract owner...', 'info');
+                const owner = await contract.owner();
+                log(`✅ Contract owner: ${owner}`, 'success');
+
+                if (userAddress && owner.toLowerCase() === userAddress.toLowerCase()) {
+                    log('👑 You are the contract owner!', 'success');
+                }
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+            }
+        });
+    </script>
+</body>

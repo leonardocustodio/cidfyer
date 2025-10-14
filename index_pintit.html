@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PinIT - IPFS Storage Payment</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+    <!-- IPFS CID calculation library -->
+    <script src="https://unpkg.com/multiformats@13.1.0/dist/index.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        h3 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 1.2em;
+        }
+
+        .wallet-section {
+            text-align: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 8px 4px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            background: #f7fafc;
+        }
+
+        input[type="file"]:hover {
+            background: #edf2f7;
+        }
+
+        input[type="file"]::file-selector-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 12px;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            opacity: 0.9;
+        }
+
+        .wallet-info {
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+
+        .wallet-address {
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .network-badge {
+            display: inline-block;
+            background: #48bb78;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .output {
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 8px;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .output p {
+            margin: 8px 0;
+        }
+
+        .file-info {
+            background: #edf2f7;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 12px 0;
+            font-size: 14px;
+        }
+
+        .file-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 6px 0;
+        }
+
+        .file-info-label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .file-info-value {
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            word-break: break-all;
+        }
+
+        .cost-display {
+            background: #fef5e7;
+            border: 2px solid #f39c12;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 12px 0;
+            text-align: center;
+        }
+
+        .cost-amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #f39c12;
+            margin: 8px 0;
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .section-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .action-section {
+            margin-bottom: 16px;
+        }
+
+        .error {
+            color: #e53e3e;
+        }
+
+        .success {
+            color: #38a169;
+        }
+
+        .info {
+            color: #3182ce;
+        }
+
+        .warning {
+            color: #f39c12;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .my-files {
+            margin-top: 16px;
+        }
+
+        .file-item {
+            background: #f7fafc;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .file-item-cid {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #4a5568;
+            word-break: break-all;
+        }
+
+        .file-item-size {
+            color: #718096;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📌 PinIT</h1>
+
+    <div class="card wallet-section">
+        <button id="connectBtn">Connect Wallet</button>
+        <div id="walletInfo" class="wallet-info" style="display: none;">
+            <div>Connected: <span id="address" class="wallet-address"></span></div>
+            <div class="network-badge" id="network"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📤 Upload & Register File</h3>
+        <div class="action-section">
+            <input type="file" id="fileInput" accept="*/*">
+            <div id="fileInfoDisplay" style="display: none;">
+                <div class="file-info">
+                    <div class="file-info-row">
+                        <span class="file-info-label">File Name:</span>
+                        <span class="file-info-value" id="fileName"></span>
+                    </div>
+                    <div class="file-info-row">
+                        <span class="file-info-label">File Size:</span>
+                        <span class="file-info-value" id="fileSize"></span>
+                    </div>
+                    <div class="file-info-row">
+                        <span class="file-info-label">IPFS CID:</span>
+                        <span class="file-info-value" id="fileCID"></span>
+                    </div>
+                </div>
+                <div class="cost-display" id="costDisplay">
+                    <div>Payment Required:</div>
+                    <div class="cost-amount" id="costAmount">-- PAS</div>
+                    <div style="font-size: 12px; color: #666;">Price: <span id="pricePerByte">--</span> PAS per byte</div>
+                </div>
+            </div>
+            <button id="registerBtn" style="display: none;">Register & Pay</button>
+        </div>
+    </div>
+
+    <div class="section-grid">
+        <div class="card">
+            <h3>📁 My Files</h3>
+            <div class="action-section">
+                <button id="getMyFilesBtn">Get My Files</button>
+                <div id="myFilesDisplay" class="my-files"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>🔍 Get Files for Address</h3>
+            <div class="action-section">
+                <input type="text" id="addressInput" placeholder="0x...">
+                <button id="getFilesBtn">Get Files</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>⚙️ Contract Info</h3>
+        <button id="getPriceBtn">Get Price Per Byte</button>
+        <button id="getOwnerBtn">Get Contract Owner</button>
+        <button id="getBalanceBtn">Get Contract Balance</button>
+    </div>
+
+    <div class="card">
+        <h3>📤 Output</h3>
+        <div class="output" id="output">Waiting for actions...</div>
+    </div>
+</div>
+
+<script>
+    // Configuration
+    const PASSET_HUB_CONFIG = {
+        chainId: 420420422,
+        name: 'Passet Hub Testnet',
+        rpc: 'https://testnet-passet-hub-eth-rpc.polkadot.io',
+        nativeCurrency: {
+            name: 'PAS',
+            symbol: 'PAS',
+            decimals: 18
+        },
+        blockExplorer: null
+    };
+
+    const CONTRACT_ADDRESS = '0xb046bDCB25C353af8947198839C3B1F34D1318AA';
+
+    const CONTRACT_ABI = [
+        "function registerFile(string memory cid, uint256 size) public payable",
+        "function getFiles(address account) public view returns (tuple(string cid, uint256 size)[] memory)",
+        "function getMyFiles() public view returns (tuple(string cid, uint256 size)[] memory)",
+        "function getFileByCID(string memory cid) public view returns (tuple(string cid, uint256 size) memory)",
+        "function deleteFile(string memory cid) public",
+        "function pricePerByte() public view returns (uint256)",
+        "function owner() public view returns (address)",
+        "function getBalance() public view returns (uint256)",
+        "event FileRegistered(address indexed account, string cid, uint256 size, uint256 amountPaid, uint256 fileIndex)",
+        "event FileDeleted(address indexed account, string cid)"
+    ];
+
+    let provider;
+    let signer;
+    let contract;
+    let userAddress = null;
+    let selectedFile = null;
+    let calculatedCID = null;
+    let fileSize = 0;
+    let pricePerByte = 0n;
+
+    const output = document.getElementById('output');
+
+    function log(message, type = 'info') {
+        const p = document.createElement('p');
+        if (type === 'error') p.className = 'error';
+        if (type === 'success') p.className = 'success';
+        if (type === 'info') p.className = 'info';
+        if (type === 'warning') p.className = 'warning';
+        p.innerHTML = message;
+        output.appendChild(p);
+        output.scrollTop = output.scrollHeight;
+        console.log(message);
+    }
+
+    function clearOutput() {
+        output.innerHTML = '';
+    }
+
+    // CID calculation function using Web Crypto API
+    async function calculateCID(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+
+            reader.onload = async function(e) {
+                try {
+                    const arrayBuffer = e.target.result;
+                    const uint8Array = new Uint8Array(arrayBuffer);
+
+                    // Calculate SHA-256 hash using Web Crypto API
+                    const hashBuffer = await crypto.subtle.digest('SHA-256', uint8Array);
+                    const hashArray = new Uint8Array(hashBuffer);
+
+                    // Build CID v1 with raw codec (0x55) and sha2-256 hash (0x12)
+                    // CID format: <version><codec><hash-type><hash-length><hash>
+                    const version = 0x01;
+                    const codec = 0x55; // raw
+                    const hashType = 0x12; // sha2-256
+                    const hashLength = hashArray.length;
+
+                    // Combine all parts
+                    const cidBytes = new Uint8Array(2 + 2 + hashArray.length);
+                    cidBytes[0] = version;
+                    cidBytes[1] = codec;
+                    cidBytes[2] = hashType;
+                    cidBytes[3] = hashLength;
+                    cidBytes.set(hashArray, 4);
+
+                    // Base32 encode (using base32 alphabet for CIDv1)
+                    const cid = 'b' + base32Encode(cidBytes);
+
+                    resolve(cid);
+                } catch (error) {
+                    reject(error);
+                }
+            };
+
+            reader.onerror = function() {
+                reject(new Error('Error reading file'));
+            };
+
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    // Base32 encoding for CID
+    function base32Encode(bytes) {
+        const alphabet = 'abcdefghijklmnopqrstuvwxyz234567';
+        let bits = 0;
+        let value = 0;
+        let output = '';
+
+        for (let i = 0; i < bytes.length; i++) {
+            value = (value << 8) | bytes[i];
+            bits += 8;
+
+            while (bits >= 5) {
+                output += alphabet[(value >>> (bits - 5)) & 31];
+                bits -= 5;
+            }
+        }
+
+        if (bits > 0) {
+            output += alphabet[(value << (5 - bits)) & 31];
+        }
+
+        return output;
+    }
+
+    // Format bytes to human readable
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    // Format wei to PAS
+    function formatPAS(wei) {
+        return ethers.formatEther(wei);
+    }
+
+    // Network functions
+    async function addPassetHubNetwork() {
+        try {
+            await window.ethereum.request({
+                method: 'wallet_addEthereumChain',
+                params: [{
+                    chainId: `0x${PASSET_HUB_CONFIG.chainId.toString(16)}`,
+                    chainName: PASSET_HUB_CONFIG.name,
+                    nativeCurrency: PASSET_HUB_CONFIG.nativeCurrency,
+                    rpcUrls: [PASSET_HUB_CONFIG.rpc],
+                    blockExplorerUrls: PASSET_HUB_CONFIG.blockExplorer ? [PASSET_HUB_CONFIG.blockExplorer] : null
+                }]
+            });
+            return true;
+        } catch (error) {
+            console.error('Error adding network:', error);
+            return false;
+        }
+    }
+
+    async function switchToPassetHub() {
+        try {
+            await window.ethereum.request({
+                method: 'wallet_switchEthereumChain',
+                params: [{ chainId: `0x${PASSET_HUB_CONFIG.chainId.toString(16)}` }]
+            });
+            return true;
+        } catch (error) {
+            if (error.code === 4902) {
+                return await addPassetHubNetwork();
+            }
+            throw error;
+        }
+    }
+
+    // Initialize event listeners when DOM is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM loaded, setting up event listeners');
+        setupEventListeners();
+    });
+
+    function setupEventListeners() {
+        // Choose file button handler
+        const chooseFileBtn = document.getElementById('chooseFileBtn');
+        const fileInput = document.getElementById('fileInput');
+
+        console.log('Choose file button:', chooseFileBtn);
+        console.log('File input:', fileInput);
+
+        if (chooseFileBtn) {
+            chooseFileBtn.onclick = function(e) {
+                console.log('Choose file button clicked via onclick');
+                e.preventDefault();
+                e.stopPropagation();
+                if (fileInput) {
+                    fileInput.disabled = false;
+                    console.log('Triggering file input click');
+                    fileInput.click();
+                } else {
+                    console.error('File input not found!');
+                }
+                return false;
+            };
+
+            // Also try addEventListener as backup
+            chooseFileBtn.addEventListener('click', function(e) {
+                console.log('Choose file button clicked via addEventListener');
+            }, true);
+        } else {
+            console.error('Choose file button not found!');
+        }
+
+        // File input handler
+        if (fileInput) {
+            fileInput.addEventListener('change', handleFileSelect);
+        }
+
+        // Connect wallet button
+        const connectBtn = document.getElementById('connectBtn');
+        if (connectBtn) {
+            connectBtn.addEventListener('click', connectWallet);
+        }
+
+        // Other buttons
+        document.getElementById('registerBtn')?.addEventListener('click', registerFile);
+        document.getElementById('getMyFilesBtn')?.addEventListener('click', getMyFiles);
+        document.getElementById('getFilesBtn')?.addEventListener('click', getFiles);
+        document.getElementById('getPriceBtn')?.addEventListener('click', getPricePerByte);
+        document.getElementById('getOwnerBtn')?.addEventListener('click', getOwner);
+        document.getElementById('getBalanceBtn')?.addEventListener('click', getBalance);
+    }
+
+    // File select handler
+    async function handleFileSelect(e) {
+        console.log('File input changed', e.target.files);
+        const file = e.target.files[0];
+        if (!file) {
+            console.log('No file selected');
+            return;
+        }
+
+        clearOutput();
+        selectedFile = file;
+        fileSize = file.size;
+
+        log('📂 File selected: ' + file.name, 'info');
+        log('📂 File selected, calculating CID...', 'info');
+        log('<span class="loader"></span>Computing IPFS CID...', 'info');
+
+        try {
+            calculatedCID = await calculateCID(file);
+
+            // Update UI
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = `${formatBytes(fileSize)} (${fileSize} bytes)`;
+            document.getElementById('fileCID').textContent = calculatedCID;
+            document.getElementById('fileInfoDisplay').style.display = 'block';
+            document.getElementById('registerBtn').style.display = 'block';
+
+            // Calculate cost
+            if (pricePerByte > 0n) {
+                const totalCost = pricePerByte * BigInt(fileSize);
+                document.getElementById('costAmount').textContent = `${formatPAS(totalCost)} PAS`;
+            } else {
+                document.getElementById('costAmount').textContent = 'Connect wallet to see cost';
+            }
+
+            log('✅ CID calculated successfully!', 'success');
+            log(`📦 CID: ${calculatedCID}`, 'info');
+
+        } catch (error) {
+            log('❌ Error calculating CID: ' + error.message, 'error');
+        }
+    }
+
+    // Connect wallet
+    async function connectWallet() {
+        clearOutput();
+        try {
+            if (typeof ethers === 'undefined') {
+                log('❌ ethers.js library not loaded. Please refresh the page.', 'error');
+                return;
+            }
+
+            if (typeof window.ethereum === 'undefined') {
+                log('❌ No Web3 wallet detected. Please install MetaMask.', 'error');
+                return;
+            }
+
+            await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+            log('🔄 Switching to Passet Hub Testnet...', 'info');
+            await switchToPassetHub();
+
+            provider = new ethers.BrowserProvider(window.ethereum);
+            signer = await provider.getSigner();
+            contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+            userAddress = await signer.getAddress();
+            const network = await provider.getNetwork();
+
+            document.getElementById('address').textContent =
+                `${userAddress.substring(0, 6)}...${userAddress.substring(38)}`;
+            document.getElementById('network').textContent =
+                `${network.name || 'Passet Hub'} (Chain ID: ${network.chainId})`;
+            document.getElementById('walletInfo').style.display = 'block';
+            document.getElementById('connectBtn').textContent = 'Connected ✓';
+            document.getElementById('connectBtn').disabled = true;
+
+            // Get price per byte
+            pricePerByte = await contract.pricePerByte();
+            document.getElementById('pricePerByte').textContent = formatPAS(pricePerByte);
+
+            log('✅ Wallet connected successfully!', 'success');
+            log(`📍 Address: ${userAddress}`, 'info');
+            log(`💰 Price per byte: ${formatPAS(pricePerByte)} PAS`, 'info');
+
+            window.ethereum.on('accountsChanged', () => location.reload());
+            window.ethereum.on('chainChanged', () => location.reload());
+
+        } catch (error) {
+            log('❌ Error connecting wallet: ' + error.message, 'error');
+        }
+    }
+
+    // Register file
+    async function registerFile() {
+        clearOutput();
+
+        if (!contract) {
+            log('⚠️ Please connect your wallet first!', 'error');
+            return;
+        }
+
+        if (!selectedFile || !calculatedCID) {
+            log('⚠️ Please select a file first!', 'error');
+            return;
+        }
+
+        try {
+            const totalCost = pricePerByte * BigInt(fileSize);
+
+            log(`📝 Registering file on blockchain...`, 'info');
+            log(`💰 Payment: ${formatPAS(totalCost)} PAS for ${fileSize} bytes`, 'info');
+            log(`📦 CID: ${calculatedCID}`, 'info');
+
+            const tx = await contract.registerFile(calculatedCID, fileSize, {
+                value: totalCost
+            });
+
+            log(`⏳ Transaction sent: ${tx.hash}`, 'info');
+            log('⏳ Waiting for confirmation...', 'info');
+
+            const receipt = await tx.wait();
+
+            log('✅ File registered successfully!', 'success');
+            log(`✅ Gas used: ${receipt.gasUsed.toString()}`, 'info');
+
+            // Parse event
+            const iface = new ethers.Interface(CONTRACT_ABI);
+            for (const eventLog of receipt.logs) {
+                try {
+                    const parsed = iface.parseLog(eventLog);
+                    if (parsed && parsed.name === 'FileRegistered') {
+                        log(`📍 Account: ${parsed.args.account}`, 'info');
+                        log(`📦 CID: ${parsed.args.cid}`, 'info');
+                        log(`📏 Size: ${parsed.args.size} bytes`, 'info');
+                        log(`💰 Amount Paid: ${formatPAS(parsed.args.amountPaid)} PAS`, 'info');
+                    }
+                } catch (e) {
+                    // Not our event
+                }
+            }
+
+            // Reset form
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileInfoDisplay').style.display = 'none';
+            document.getElementById('registerBtn').style.display = 'none';
+            selectedFile = null;
+            calculatedCID = null;
+            fileSize = 0;
+
+        } catch (error) {
+            log('❌ Error: ' + error.message, 'error');
+            if (error.reason) log('Reason: ' + error.reason, 'error');
+        }
+    }
+
+    // Get my files
+    async function getMyFiles() {
+        clearOutput();
+        if (!contract) {
+            log('⚠️ Please connect your wallet first!', 'error');
+            return;
+        }
+        try {
+            log('🔍 Fetching your files...', 'info');
+            const files = await contract.getMyFiles();
+
+            const myFilesDisplay = document.getElementById('myFilesDisplay');
+            myFilesDisplay.innerHTML = '';
+
+            if (files.length === 0) {
+                log('ℹ️ No files registered yet.', 'info');
+                myFilesDisplay.innerHTML = '<p style="color: #718096; text-align: center; padding: 20px;">No files yet</p>';
+            } else {
+                log(`✅ Found ${files.length} file(s)`, 'success');
+
+                files.forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+                    fileItem.innerHTML = `
+                            <div><strong>File #${index + 1}</strong></div>
+                            <div class="file-item-cid">CID: ${file.cid}</div>
+                            <div class="file-item-size">Size: ${formatBytes(Number(file.size))} (${file.size} bytes)</div>
+                        `;
+                    myFilesDisplay.appendChild(fileItem);
+
+                    log(`📦 File ${index + 1}: ${file.cid} (${formatBytes(Number(file.size))})`, 'info');
+                });
+            }
+        } catch (error) {
+            log('❌ Error: ' + error.message, 'error');
+        }
+    }
+
+    // Get files for address
+    async function getFiles() {
+        clearOutput();
+        const address = document.getElementById('addressInput').value.trim();
+
+        if (!address) {
+            log('⚠️ Please enter an address', 'error');
+            return;
+        }
+
+        if (!contract) {
+            log('⚠️ Please connect your wallet first!', 'error');
+            return;
+        }
+
+        try {
+            log(`🔍 Fetching files for: ${address}...`, 'info');
+            const files = await contract.getFiles(address);
+
+            if (files.length === 0) {
+                log('ℹ️ No files registered for this address.', 'info');
+            } else {
+                log(`✅ Found ${files.length} file(s)`, 'success');
+
+                files.forEach((file, index) => {
+                    log(`📦 File ${index + 1}: ${file.cid} (${formatBytes(Number(file.size))})`, 'info');
+                });
+            }
+        } catch (error) {
+            log('❌ Error: ' + error.message, 'error');
+        }
+    }
+
+    // Get price per byte
+    async function getPricePerByte() {
+        clearOutput();
+        if (!contract) {
+            log('⚠️ Please connect your wallet first!', 'error');
+            return;
+        }
+        try {
+            log('🔍 Fetching price per byte...', 'info');
+            const price = await contract.pricePerByte();
+            pricePerByte = price;
+            log(`✅ Price per byte: ${formatPAS(price)} PAS`, 'success');
+            log(`ℹ️ For 1 MB: ${formatPAS(price * 1048576n)} PAS`, 'info');
+        } catch (error) {
+            log('❌ Error: ' + error.message, 'error');
+        }
+    }
+
+    // Get owner
+    async function getOwner() {
+        clearOutput();
+        if (!contract) {
+            log('⚠️ Please connect your wallet first!', 'error');
+            return;
+        }
+        try {
+            log('🔍 Fetching contract owner...', 'info');
+            const owner = await contract.owner();
+            log(`✅ Contract owner: ${owner}`, 'success');
+
+            if (userAddress && owner.toLowerCase() === userAddress.toLowerCase()) {
+                log('👑 You are the contract owner!', 'success');
+            }
+        } catch (error) {
+            log('❌ Error: ' + error.message, 'error');
+        }
+    }
+
+    // Get balance
+    async function getBalance() {
+        clearOutput();
+        if (!contract) {
+            log('⚠️ Please connect your wallet first!', 'error');
+            return;
+        }
+        try {
+            log('🔍 Fetching contract balance...', 'info');
+            const balance = await contract.getBalance();
+            log(`✅ Contract balance: ${formatPAS(balance)} PAS`, 'success');
+        } catch (error) {
+            log('❌ Error: ' + error.message, 'error');
+        }
+    }
+
+    // Check on page load
+    window.addEventListener('load', function() {
+        if (typeof ethers === 'undefined') {
+            document.getElementById('output').innerHTML = '<p class="error">❌ Error: ethers.js library failed to load. Please refresh the page.</p>';
+            document.getElementById('connectBtn').disabled = true;
+        }
+    });
+</script>
+</body>
+</html>
