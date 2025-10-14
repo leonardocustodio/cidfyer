@@ -66,7 +66,7 @@ forge create PinIT \
     --resolc
  ```
 
-## Interacting with it
+## Interacting with it through code
 
 ```bash
 # For local node
@@ -74,3 +74,9 @@ npx hardhat run scripts/interact.js --network localNode
 # For PAsset Hub
 npx hardhat run scripts/interact.js --network passetHub
 ```
+
+## Interacting with it through UI
+
+You can use [index_cidfyer.html](./index_cidfyer.html) to interact with CIDfyer.
+
+Or, [index_pintit.html](./index_pintit.html) to interact with PinIT.
